@@ -420,4 +420,10 @@ html {
   color: #777;
   opacity: 1;
 }
+.product-section td button {
+  display: inline-block;
+  visibility: visible;
+  opacity: 1;
+  margin: 4px;
+}
 

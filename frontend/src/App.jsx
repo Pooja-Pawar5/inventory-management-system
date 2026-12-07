@@ -55,16 +55,16 @@ const downloadPDF = () => {
   doc.save('Inventory_Report.pdf')
 }
 
-  const productUrl = 'http://127.0.0.1:8000/api/products/'
+  const productUrl = 'https://inventory-management-system-p9su.onrender.com/api/products/'
 
   const loadData = () => {
-  fetch('http://127.0.0.1:8000/api/orders/dashboard/')
+  fetch('https://inventory-management-system-p9su.onrender.com/api/orders/dashboard/')
     .then(response => response.json())
     .then(data => setDashboard(data))
-    fetch('http://127.0.0.1:8000/api/stock-movements/')
+    fetch('https://inventory-management-system-p9su.onrender.com/api/stock-movements/')
   .then(response => response.json())
   .then(data => setStockMovements(data))
-    fetch('http://127.0.0.1:8000/api/orders/')
+    fetch('https://inventory-management-system-p9su.onrender.com/api/orders/')
   .then(response => response.json())
   .then(data => setOrders(data))
 
@@ -93,7 +93,7 @@ const createOrder = (e) => {
     return
   }
 
-  fetch('http://127.0.0.1:8000/api/orders/', {
+  fetch('https://inventory-management-system-p9su.onrender.com/api/orders/', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -132,7 +132,7 @@ const cancelOrder = (id) => {
     return
   }
 
-  fetch(`http://127.0.0.1:8000/api/orders/${id}/cancel/`, {
+  fetch(`https://inventory-management-system-p9su.onrender.com/api/orders/${id}/cancel/`, {
     method: 'POST'
   })
     .then(response => {
@@ -149,7 +149,12 @@ const cancelOrder = (id) => {
 }
 
 const updateOrderStatus = (id, newStatus) => {
-  fetch(`http://127.0.0.1:8000/api/orders/${id}/`, {
+  if (newStatus === 'Cancelled') {
+    cancelOrder(id)
+    return
+  }
+
+  fetch(`https://inventory-management-system-p9su.onrender.com/api/orders/${id}/`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json'
@@ -162,7 +167,6 @@ const updateOrderStatus = (id, newStatus) => {
       const data = await response.json()
 
       if (!response.ok) {
-        console.log('Status Error:', data)
         throw new Error(JSON.stringify(data))
       }
 
@@ -175,13 +179,12 @@ const updateOrderStatus = (id, newStatus) => {
     .catch(error => alert(error.message))
 }
 
-
 const deleteOrder = (id) => {
   if (!window.confirm('Are you sure you want to delete this order?')) {
     return
   }
 
-  fetch(`http://127.0.0.1:8000/api/orders/${id}/`, {
+  fetch(`https://inventory-management-system-p9su.onrender.com/api/orders/${id}/`, {
     method: 'DELETE'
   })
     .then(response => {
@@ -196,11 +199,22 @@ const deleteOrder = (id) => {
 }
 
 
-  const addProduct = (e) => {
+  
+const editProduct = (product) => {
+  setEditId(product.id)
+  setName(product.name)
+  setSku(product.sku)
+  setPrice(product.price)
+  setQuantity(product.quantity)
+}
+
+const addProduct = (e) => {
   e.preventDefault()
 
-  fetch(productUrl, {
-    method: 'POST',
+  const isEditing = editId !== null
+
+  fetch(isEditing ? `${productUrl}${editId}/` : productUrl, {
+    method: isEditing ? 'PUT' : 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
@@ -213,7 +227,7 @@ const deleteOrder = (id) => {
   })
     .then(response => {
       if (!response.ok) {
-        throw new Error('Product could not be added')
+        throw new Error('Product could not be saved')
       }
       return response.json()
     })
@@ -222,11 +236,13 @@ const deleteOrder = (id) => {
       setSku('')
       setPrice('')
       setQuantity('')
+      setEditId(null)
       loadData()
-      alert('Product added successfully')
+      alert(isEditing ? 'Product updated successfully' : 'Product added successfully')
     })
     .catch(error => alert(error.message))
 }
+
 const updateStock = (id, currentQuantity) => {
   const newQuantity = window.prompt(
     'Enter new stock quantity:',
@@ -334,7 +350,7 @@ const updateStock = (id, currentQuantity) => {
       <div className="product-section" id="products">
   <h2>Add New Product</h2>
         
-        <form onSubmit={editId !== null ? updateProduct : addProduct}>
+        <form onSubmit={addProduct}>
          <input
   placeholder="Product Name"
   value={name}
@@ -516,13 +532,13 @@ const updateStock = (id, currentQuantity) => {
   </select>
 </td>
           <td>{new Date(order.created_at).toLocaleDateString()}</td>
-          <td>
+ <td>
   <button
-  type="button"
-  onClick={() => setSelectedOrder(order)}
->
-  View Details
-</button>
+    type="button"
+    onClick={() => setSelectedOrder(order)}
+  >
+    View Details
+  </button>
 
   {order.status !== 'Cancelled' && (
     <button
@@ -532,12 +548,13 @@ const updateStock = (id, currentQuantity) => {
       Cancel Order
     </button>
   )}
+
   <button
-  type="button"
-  onClick={() => deleteOrder(order.id)}
->
-  Delete Order
-</button>
+    type="button"
+    onClick={() => deleteOrder(order.id)}
+  >
+    Delete Order
+  </button>
 </td>
         </tr>
       ))}
