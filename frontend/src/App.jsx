@@ -108,12 +108,16 @@ const createOrder = (e) => {
       ]
     })
   })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error('Order could not be created')
-      }
-      return response.json()
-    })
+    .then(async response => {
+  const data = await response.json()
+
+  if (!response.ok) {
+    console.log('Order Error:', data)
+    throw new Error(JSON.stringify(data))
+  }
+
+  return data
+})
     .then(() => {
       setCustomerName('')
       setSelectedProduct('')
@@ -143,6 +147,7 @@ const cancelOrder = (id) => {
     })
     .catch(error => alert(error.message))
 }
+
 const updateOrderStatus = (id, newStatus) => {
   fetch(`http://127.0.0.1:8000/api/orders/${id}/`, {
     method: 'PATCH',
@@ -153,11 +158,15 @@ const updateOrderStatus = (id, newStatus) => {
       status: newStatus
     })
   })
-    .then(response => {
+    .then(async response => {
+      const data = await response.json()
+
       if (!response.ok) {
-        throw new Error('Status could not be updated')
+        console.log('Status Error:', data)
+        throw new Error(JSON.stringify(data))
       }
-      return response.json()
+
+      return data
     })
     .then(() => {
       loadData()
@@ -166,49 +175,32 @@ const updateOrderStatus = (id, newStatus) => {
     .catch(error => alert(error.message))
 }
 
-  const addProduct = (e) => {
-    e.preventDefault()
 
-    fetch(productUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        name,
-        sku,
-        price,
-        quantity: Number(quantity)
-      })
-    })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Product could not be added')
-        }
-        return response.json()
-      })
-      .then(() => {
-        setName('')
-        setSku('')
-        setPrice('')
-        setQuantity('')
-        loadData()
-        alert('Product added successfully')
-      })
-      .catch(error => alert(error.message))
+const deleteOrder = (id) => {
+  if (!window.confirm('Are you sure you want to delete this order?')) {
+    return
   }
-  const editProduct = (product) => {
-  setEditId(product.id)
-  setName(product.name)
-  setSku(product.sku)
-  setPrice(product.price)
-  setQuantity(product.quantity)
+
+  fetch(`http://127.0.0.1:8000/api/orders/${id}/`, {
+    method: 'DELETE'
+  })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Order could not be deleted')
+      }
+
+      loadData()
+      alert('Order deleted successfully')
+    })
+    .catch(error => alert(error.message))
 }
-const updateProduct = (e) => {
+
+
+  const addProduct = (e) => {
   e.preventDefault()
 
-  fetch(`${productUrl}${editId}/`, {
-    method: 'PUT',
+  fetch(productUrl, {
+    method: 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
@@ -221,18 +213,17 @@ const updateProduct = (e) => {
   })
     .then(response => {
       if (!response.ok) {
-        throw new Error('Product could not be updated')
+        throw new Error('Product could not be added')
       }
       return response.json()
     })
     .then(() => {
-      setEditId(null)
       setName('')
       setSku('')
       setPrice('')
       setQuantity('')
       loadData()
-      alert('Product updated successfully')
+      alert('Product added successfully')
     })
     .catch(error => alert(error.message))
 }
@@ -541,6 +532,12 @@ const updateStock = (id, currentQuantity) => {
       Cancel Order
     </button>
   )}
+  <button
+  type="button"
+  onClick={() => deleteOrder(order.id)}
+>
+  Delete Order
+</button>
 </td>
         </tr>
       ))}

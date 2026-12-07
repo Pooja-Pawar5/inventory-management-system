@@ -52,28 +52,35 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'customer_name', 'status', 'total_amount', 'created_at', 'items']
         read_only_fields = ['total_amount', 'created_at']
 
+
+
     def validate(self, data):
-        items = data.get('items', [])
+            items = data.get('items', [])
 
-        if not items:
-            raise serializers.ValidationError("At least one product is required.")
-
-        product_quantities = {}
-
-        for item in items:
-            product_id = item['product'].id
-            product_quantities[product_id] = product_quantities.get(product_id, 0) + item['quantity']
-
-        for item in items:
-            product = item['product']
-
-            if product_quantities[product.id] > product.quantity:
+            if self.instance is None and not items:
                 raise serializers.ValidationError(
-                    f"Insufficient stock for {product.name}. Available stock: {product.quantity}"
+                    "At least one product is required."
                 )
 
-        return data
+            if items:
+                product_quantities = {}
 
+                for item in items:
+                    product_id = item['product'].id
+                    product_quantities[product_id] = (
+                        product_quantities.get(product_id, 0) + item['quantity']
+                    )
+
+                for item in items:
+                    product = item['product']
+
+                    if product_quantities[product.id] > product.quantity:
+                        raise serializers.ValidationError(
+                            f"Insufficient stock for {product.name}. "
+                            f"Available stock: {product.quantity}"
+                        )
+
+            return data
     @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop('items')

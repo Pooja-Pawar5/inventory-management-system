@@ -87,6 +87,32 @@ class OrderViewSet(viewsets.ModelViewSet):
             ).data
         })
 
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        order = self.get_object()
+
+        order = Order.objects.select_for_update().get(pk=order.pk)
+
+        if order.status != 'Cancelled':
+            for item in order.items.all():
+                product = Product.objects.select_for_update().get(
+                    pk=item.product_id
+                )
+
+                product.quantity += item.quantity
+                product.save()
+
+                StockMovement.objects.create(
+                    product=product,
+                    movement_type='IN',
+                    quantity=item.quantity,
+                    note=f'Order #{order.id} deleted'
+                )
+
+        order.delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     @action(detail=True, methods=['post'])
     @transaction.atomic
     def cancel(self, request, pk=None):
